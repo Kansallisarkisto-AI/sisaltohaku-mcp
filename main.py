@@ -36,4 +36,4 @@ if __name__ == "__main__":
     print(f"Running mcp server at {mcp_path()} ...", flush=True)
     app = mcp.http_app(path=mcp_path())
     app.add_middleware(HeadMiddleware)
-    uvicorn.run(app, host="0.0.0.0", port=4200, log_level="info")
+    uvicorn.run(app, host="0.0.0.0", port=4201, log_level="info")

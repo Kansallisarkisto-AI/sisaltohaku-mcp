@@ -89,7 +89,6 @@ Conventions: a year of `0` or none means unknown, and a document with no end yea
 
 ## Tests
 
-    pip install pytest pytest-asyncio pyflakes
     python -m pytest                                          # fast, no network: a fake Elasticsearch stands in
     KA_INTEGRATION=1 python -m pytest -m integration -v       # read-only, against the real cluster (needs ES_URL and ES_API_KEY)
     KA_INTEGRATION=1 KA_EXTERNAL=1 python -m pytest -m "integration or external" -v -s    # also fetches the web links in the prompts

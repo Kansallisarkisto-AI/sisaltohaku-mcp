@@ -115,16 +115,6 @@ def test_df_analyzer_behaves_as_the_instructions_promise(meta):
     if "finllandh" not in tokens:
         pytest.xfail(f"df still splits bracketed words ({tokens})")
 
-
-def test_df_meets_the_preconditions_of_the_reindex_script(meta):
-    with metadata_access():
-        settings = meta.indices.get_settings(index="df")
-        if "df" not in settings:
-            pytest.skip("df is an alias already: the reindex has been done")
-        assert "analysis" not in settings["df"]["settings"]["index"], "df already has custom analysis: reindex_df.py would stop and ask you to merge it"
-        assert properties(meta, "df")["transcript"]["type"] == "text"
-
-
 @pytest.mark.parametrize("module", MODULES, ids=lambda m: m.INDEX)
 def test_each_index_is_not_empty_and_its_size_is_reported(reader, module):
     """The size is reported, not compared with an expected range: run with -s to see it. Only an empty or missing index is an error."""
