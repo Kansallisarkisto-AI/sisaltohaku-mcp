@@ -1,0 +1,43 @@
+[project]
+site_name = "Sisältöhaku MCP server"
+site_description = "An MCP server that lets an AI assistant search and read machine-transcribed historical records from the National Archives of Finland Sisältöhaku service."
+site_author = "Kansallisarkisto"
+site_url = "https://Kansallisarkisto-AI.github.io/sisaltohaku-mcp/"       
+repo_url = "https://github.com/Kansallisarkisto-AI/sisaltohaku-mcp"
+repo_name = "Kansallisarkisto-AI/sisaltohaku-mcp"
+edit_uri = "edit/main/docs/"
+
+nav = [
+  { "Home" = "index.md" },
+  { "Connect" = "connect.md" },
+  { "Collections" = "collections.md" },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.tabs",
+  "navigation.top",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+scheme = "default"
+primary = "indigo"
+accent = "blue"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "indigo"
+accent = "blue"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.theme.icon]
+repo = "fontawesome/brands/github"

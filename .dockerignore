@@ -4,3 +4,9 @@ __pycache__
 .pytest_cache
 tests
 *.xlsx
+docs
+site
+scripts
+.github
+zensical.toml
+requirements-docs.txt
