@@ -2,7 +2,7 @@
 site_name = "Sisältöhaku MCP server"
 site_description = "An MCP server that lets an AI assistant search and read machine-transcribed historical records from the National Archives of Finland Sisältöhaku service."
 site_author = "Kansallisarkisto"
-site_url = "https://Kansallisarkisto-AI.github.io/sisaltohaku-mcp/"       
+site_url = "https://kansallisarkisto-ai.github.io/sisaltohaku-mcp/"       
 repo_url = "https://github.com/Kansallisarkisto-AI/sisaltohaku-mcp"
 repo_name = "Kansallisarkisto-AI/sisaltohaku-mcp"
 edit_uri = "edit/main/docs/"

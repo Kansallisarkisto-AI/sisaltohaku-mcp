@@ -97,8 +97,8 @@ def safe_tool(fn: Callable) -> Callable:
             outcome = f"rejected: {exc}"
             return f"Error: {exc}"
         except Exception:
-            outcome = "failed"
-            logger.exception("%s failed", fn.__name__)
+            outcome, error = "failed", type(exc).__name__
+            logger.error("%s failed: %s", fn.__name__, type(exc).__name__)
             return "Error: the search failed on the server. Try again, or narrow the query."
         finally:
             logger.info("%s %s -> %s in %d ms", fn.__name__, asked, outcome, (time.perf_counter() - start) * 1000)
