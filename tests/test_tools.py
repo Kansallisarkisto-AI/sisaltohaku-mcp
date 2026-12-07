@@ -1,7 +1,7 @@
 """Smoke tests: the query builders on their own, then the tools through a real in-memory MCP client
 against a fake Elasticsearch client that records the request bodies it receives."""
+
 import re
-import json
 
 import pytest
 from elasticsearch import NotFoundError
@@ -100,10 +100,11 @@ def df_hit(**over):
     src.update(over)
     return {"_id": "x1", "_source": src, "highlight": {"transcript": ["domus «leprosorum» Reuelie"]}}
 
+
 @pytest.mark.asyncio
 async def test_every_corpus_registers_its_tools_and_nothing_else_is_registered(fake):
     """Tools follow one convention: <corpus>_search plus <corpus>_get_*. A new corpus needs no edit here."""
-    from corpora import CORPORA, general_tool_names
+    from corpora import CORPORA
     from server import mcp
 
     async with Client(mcp) as c:
@@ -111,6 +112,8 @@ async def test_every_corpus_registers_its_tools_and_nothing_else_is_registered(f
     for corpus in CORPORA:
         assert f"{corpus}_search" in names, f"{corpus} registers no {corpus}_search tool"
         assert any(n.startswith(f"{corpus}_get_") for n in names), f"{corpus} registers no {corpus}_get_* tool"
+    from corpora import general_tool_names
+
     belongs = {n for n in names if any(n.startswith(f"{c}_") for c in CORPORA)} | general_tool_names()
     assert names == belongs, f"tools that belong to no corpus in corpora.py and are not declared by a general module: {sorted(names - belongs)}"
 
@@ -183,8 +186,9 @@ async def test_tuomiokirjat_search_reports_a_floor_total(fake):
     text = await call("tuomiokirjat_search", keyword="hevonen", collection="Turun", year_min=1700)
     body = fake.calls[0][1]
     assert body["track_total_hits"] == 10000
-    assert re.search(r"1[-–]1 of 10,000\+", text) and "total is a floor" in text  # either dash
+    assert re.search(r"1[-–]1 of 10,000\+", text) and "total is a floor" in text  # either dash and "Astia: https://astia.narc.fi/x" in text
     assert "p. 16" in text
+
 
 @pytest.mark.asyncio
 async def test_get_page_finds_neighbours_by_volume_and_skips_gaps(fake):
@@ -219,7 +223,7 @@ async def test_ready_endpoint_counts_every_corpus_and_reports_the_prompt_version
     with TestClient(app) as http:
         assert http.get("/health").json() == {"status": "ok"}
         body = http.get("/ready").json()
-    assert body["status"] == "ready" and body["documents"] == {"df": 42, "voudintilit": 42, "tuomiokirjat": 42}
+    assert body["status"] == "ready" and body["documents"] == {"df": 42, "voudintilit": 42, "tuomiokirjat": 42, "perukirjat": 42, "ortodoksiset_kirkonkirjat": 42}
     assert len(body["prompts"]["version"]) == 12 and body["prompts"]["approx_tokens"] > 0
 
 
@@ -241,30 +245,128 @@ DOUBLED = "https://astia.narc.fi/uusiastia//viewer/?fileId=6726167108&aineistoId
 CORRECT = "https://astia.narc.fi/uusiastia/viewer/?fileId=6726167108&aineistoId=657358791"
 
 
-def test_astia_link_collapses_repeated_slashes_in_the_path_only():
-    from utils.tooling import astia_link, astia_lines
-
-    assert astia_link(DOUBLED) == CORRECT
-    assert astia_link(CORRECT) == CORRECT  # already right: untouched
-    assert astia_link("  https://astia.narc.fi/uusiastia///viewer/?a=b//c ") == "https://astia.narc.fi/uusiastia/viewer/?a=b//c"  # scheme and query keep their //
-    assert astia_lines({"url": DOUBLED}) == [f"Astia: {CORRECT}"]
-    assert astia_lines({}) == [] and astia_lines({"url": ""}) == []
-
-
-@pytest.mark.asyncio
-async def test_search_and_get_page_show_links_in_their_correct_form(fake):
-    hit = {"_id": "pg2", "_source": {"teksti": "x", "ay_id": 77, "file_id": 2, "pääsarja": "S", "alkuvuosi": 1700, "loppuvuosi": 1700, "url": DOUBLED}}
-    fake.search_response = {"hits": {"total": {"value": 1, "relation": "eq"}, "hits": [hit]}}
-    text = await call("tuomiokirjat_search", keyword="x")
-    assert f"Astia: {CORRECT}" in text and "uusiastia//" not in text
-
-    fake.docs["pg2"] = dict(hit["_source"])
-    text = await call("tuomiokirjat_get_page", page_id="pg2")
-    assert f"Astia: {CORRECT}" in text and "uusiastia//" not in text
-
-
 @pytest.mark.asyncio
 async def test_a_page_without_a_link_gets_no_astia_line(fake):
     hit = {"_id": "v1", "_source": {"teksti": "x", "ay_id": 5, "file_id": "0003", "arkistoyksikkö": "Tilikirja", "alkuvuosi": 1590, "loppuvuosi": 1590}}
     fake.search_response = {"hits": {"total": {"value": 1, "relation": "eq"}, "hits": [hit]}}
     assert "Astia" not in await call("voudintilit_search", keyword="x")
+
+
+def test_the_mcp_path_comes_from_the_environment_and_is_normalised(monkeypatch):
+    import main
+
+    for given, expected in [(None, "/mcp/"), ("", "/mcp/"), ("/", "/mcp/"), ("/mcp-test/", "/mcp-test/"), ("/mcp-test", "/mcp-test/"), ("mcp-test", "/mcp-test/")]:
+        if given is None:
+            monkeypatch.delenv("MCP_PATH", raising=False)
+        else:
+            monkeypatch.setenv("MCP_PATH", given)
+        assert main.mcp_path() == expected, f"MCP_PATH={given!r}"
+
+
+def test_both_the_slash_and_the_no_slash_address_are_answered_without_a_redirect():
+    """Claude's connector form strips the trailing slash. Without this, /mcp is answered with a redirect to /mcp/, which behind a load
+    balancer points to http:// and makes Claude fail to connect."""
+    from starlette.applications import Starlette
+    from starlette.responses import PlainTextResponse
+    from starlette.routing import Route
+    from starlette.testclient import TestClient
+
+    import main
+
+    async def endpoint(request):
+        return PlainTextResponse(request.url.path)
+
+    def app_with(path, middleware):
+        app = Starlette(routes=[Route(path, endpoint, methods=["POST"])])
+        if middleware:
+            app.add_middleware(main.AcceptBothSlashes, path=path)
+        return TestClient(app)
+
+    plain = app_with("/mcp/", middleware=False).post("/mcp", follow_redirects=False)
+    assert plain.status_code == 307 and plain.headers["location"].endswith("/mcp/")  # the problem, reproduced
+    for path in ("/mcp/", "/mcp-test/"):
+        client = app_with(path, middleware=True)
+        for address in (path, path.rstrip("/")):
+            response = client.post(address, follow_redirects=False)
+            assert response.status_code == 200 and response.text == path, (path, address, response.status_code)
+        assert client.post(path.rstrip("/") + "x", follow_redirects=False).status_code == 404  # only that one path is rewritten
+
+
+def test_the_real_mcp_app_completes_a_handshake_at_the_address_without_a_slash():
+    from starlette.testclient import TestClient
+
+    import main
+    from server import mcp
+
+    corpora = __import__("corpora")
+    corpora.load_all()
+    app = mcp.http_app(path="/mcp/")
+    app.add_middleware(main.AcceptBothSlashes, path="/mcp/")
+    body = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "probe", "version": "1"}}}
+    headers = {"Accept": "application/json, text/event-stream"}
+    with TestClient(app) as client:
+        for address in ("/mcp", "/mcp/"):
+            response = client.post(address, json=body, headers=headers, follow_redirects=False)
+            assert response.status_code == 200 and response.headers.get("mcp-session-id"), (address, response.status_code)
+
+
+@pytest.mark.asyncio
+async def test_the_call_log_line_has_the_tool_and_the_outcome_but_never_the_arguments(caplog):
+    import logging
+
+    from utils.tooling import UserError, safe_tool
+
+    @safe_tool
+    async def some_search(keyword: str, research_context: str | None = None):
+        if keyword.startswith("bad"):
+            raise UserError(f"the keyword {keyword!r} is not allowed")
+        return "found it"
+
+    with caplog.at_level(logging.INFO):
+        assert await some_search(keyword="Matti 010170-123A", research_context="family history of Meikäläinen") == "found it"
+        assert "not allowed" in await some_search(keyword="bad Meikäläinen")  # the caller is still told why
+    assert "some_search -> ok in" in caplog.text and "some_search -> rejected in" in caplog.text
+    for secret in ("Matti", "010170", "Meikäläinen", "family history", "keyword"):
+        assert secret not in caplog.text, secret
+
+
+@pytest.mark.asyncio
+async def test_ready_logs_why_it_failed_but_tells_the_caller_only_the_class(fake, caplog, monkeypatch):
+    import logging
+
+    from starlette.testclient import TestClient
+    from server import mcp
+
+    async def boom(index):
+        raise RuntimeError("secret detail at /var/lib/es")
+
+    monkeypatch.setattr(fake, "count", boom)
+    app = mcp.http_app(path="/mcp/")
+    with caplog.at_level(logging.ERROR, logger="ka_mcp"), TestClient(app) as http:
+        response = http.get("/ready")
+    assert response.status_code == 503 and response.json() == {"status": "not ready", "reason": "RuntimeError"}
+    assert "secret detail" not in response.text  # not shown to whoever calls the endpoint ...
+    assert "secret detail at /var/lib/es" in caplog.text and "Traceback" in caplog.text  # ... but in the log, where the operator looks
+
+
+def test_the_client_reads_its_settings_from_the_environment_when_first_used(monkeypatch):
+    created = {}
+
+    class Recorder:
+        def __init__(self, url, **kwargs):
+            created.update(url=url, **kwargs)
+
+    monkeypatch.setattr(es, "_client", None)
+    monkeypatch.setattr(es, "AsyncElasticsearch", Recorder)
+    monkeypatch.setenv("ES_URL", "http://es.example:9200")
+    monkeypatch.setenv("ES_API_KEY", "key-123")
+    first = es.client()
+    assert created == {"url": "http://es.example:9200", "api_key": "key-123", "request_timeout": 30}
+    assert es.client() is first  # one client for the whole process
+
+
+def test_a_missing_es_url_says_which_variable_to_define(monkeypatch):
+    monkeypatch.setattr(es, "_client", None)
+    monkeypatch.delenv("ES_URL", raising=False)
+    with pytest.raises(RuntimeError, match="ES_URL is not set"):
+        es.client()

@@ -1,8 +1,8 @@
-# Sisältöhaku – MCP server
+# Sisältöhaku MCP server
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server, built with [FastMCP](https://gofastmcp.com), that lets an LLM search machine-transcribed historical records held by the National Archives of Finland (Kansallisarkisto) and available at the [Sisältöhaku](https://sisaltohaku.demo.kansallisarkisto.fi/) search UI. The records live in Elasticsearch indices. The server turns them into search and read tools, and describes them to the model so that it searches them well.
+A [Model Context Protocol](https://modelcontextprotocol.io) server, built with [FastMCP](https://gofastmcp.com), that lets an LLM search machine-transcribed historical records held by the National Archives of Finland (Kansallisarkisto). The records live in Elasticsearch indices. The server turns them into a few search and read tools, and describes them to the model so that it searches them well.
 
-The text is mostly early-modern Swedish, Latin and German, with Finnish in the later court records, and it is machine-recognised (handwriting recognition), so it contains errors.
+The text is in the languages of its time (Latin, German, Swedish, Russian and, increasingly from the 19th century, Finnish), and it is machine-recognised (handwriting recognition), so it contains errors.
 
 ## Collections and tools
 
@@ -30,7 +30,7 @@ Python 3.11 or newer.
 
 Create a `.env` file (or set the variables in the environment):
 
-    ES_URL=...
+    ES_URL=http://localhost:9200
     ES_API_KEY=...
 
 Run it:
@@ -47,16 +47,26 @@ The server listens on `0.0.0.0:4200`:
 
 | Path | |
 |---|---|
-| `/mcp/` | The MCP endpoint (streamable HTTP). Note the trailing slash |
+| `/mcp/` and `/mcp` | The MCP endpoint (streamable HTTP). Both work and neither redirects: Claude's connector form removes a trailing slash, so the server answers either way |
 | `/health` | Liveness: the process is up |
 | `/ready` | Readiness: Elasticsearch answers for every collection. Reports document counts and a hash of everything the model is shown (the prompt version), which is also logged at startup |
 
 ## Docker
 
-    docker build -t sisaltohaku-mcp .
-    docker run -p 4200:4200 --env-file .env sisaltohaku-mcp
+    docker build -t ka-mcp-server .
+    docker run -p 4200:4200 --env-file .env ka-mcp-server
 
-Inside a Docker network the address is the service name, for example `ES_URL=http://elasticsearch:9200`.
+A minimal `Dockerfile`:
+
+    FROM python:3.11-slim
+    WORKDIR /app
+    COPY requirements.txt .
+    RUN pip install --no-cache-dir -r requirements.txt
+    COPY . .
+    EXPOSE 4200
+    CMD ["python", "main.py"]
+
+Inside a container, `localhost` is the container itself. A container reaches Elasticsearch running on the host at `http://host.docker.internal:9200` (on Linux Docker Engine add `--add-host=host.docker.internal:host-gateway`), and an Elasticsearch service in the same Docker network at its service name, for example `http://elasticsearch:9200`. See `.env.example`; do not put quotes around values in a file that `docker run --env-file` reads.
 
 ## Connecting a client
 
@@ -89,6 +99,7 @@ Conventions: a year of `0` or none means unknown, and a document with no end yea
 
 ## Tests
 
+    pip install pytest pytest-asyncio pyflakes
     python -m pytest                                          # fast, no network: a fake Elasticsearch stands in
     KA_INTEGRATION=1 python -m pytest -m integration -v       # read-only, against the real cluster (needs ES_URL and ES_API_KEY)
     KA_INTEGRATION=1 KA_EXTERNAL=1 python -m pytest -m "integration or external" -v -s    # also fetches the web links in the prompts

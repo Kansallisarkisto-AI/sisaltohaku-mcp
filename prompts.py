@@ -2,10 +2,11 @@
 
 The file has four parts, in the order the model meets them:
 
-    1. SHARED SENTENCES   written once here, used in several texts below.
-    2. COLLECTIONS        what the archive's experts say about each collection. A short `summary` is ALWAYS shown (it is a
-                          line in the server instructions); every other key is shown only when the assistant calls
-                          describe_collections. Add a key and it appears there, as written, in this order: no code to change.
+    1. SHARED SENTENCES   written once here, used in several texts below. Change one and every text that uses it follows.
+    2. COLLECTIONS        what the archive's experts say about each collection. Its `description` and `time_period` are ALWAYS
+                          shown (together they are its line in the server instructions); every other key is shown only when the
+                          assistant calls describe_collections. Add a key and it appears there, as written, in this order: no code
+                          to change. Facts about the data itself are not written anywhere: describe_collections reads them live.
     3. SERVER INSTRUCTIONS  ALWAYS shown. Built from the parts above.
     4. TOOL DESCRIPTIONS    ALWAYS shown, one per tool. (Parameter descriptions live next to the parameters, in utils/params.py
                           and the tool modules, because they must change with the logic.)
@@ -36,22 +37,25 @@ def prose(text: str) -> str:
 INTRO = "Full-text search over corpora of machine-transcribed archival text from Kansallisarkisto (the National Archives of Finland)."
 
 PERIOD_LANGUAGE = prose("""
-    THE TEXT IS MAINLY NOT IN MODERN FINNISH. Finland was part of the Swedish realm until 1809, so the older sources are mostly in
-    early-modern Swedish, Russian, Latin and German. Finnish appears mainly in the later court records. Search in the source
-    language and in period spelling: 'bref' not 'brev', 'konung' not 'kung', 'Åbo' not 'Turku'. Catalogue metadata
-    (language labels, countries, index terms, archive and series names) is in Finnish.
+    THE TEXT IS IN THE LANGUAGE AND SPELLING OF ITS TIME, NOT IN MODERN FINNISH BY DEFAULT. The collections run from the Middle
+    Ages to the 20th century, and the language depends on the collection and the period: Latin, German, Swedish, Russian and
+    Finnish all occur, and Finnish becomes common only in the 19th and 20th centuries. Search in the language of the source, and
+    in the spelling of its time, which was never standardised in the older material ('bref' not 'brev', 'Åbo' not 'Turku').
+    Each collection's languages are given with it; describe_collections has them. Only the catalogue metadata (archive, series
+    and unit names, labels) is always in Finnish.
 """)
 
 PERIOD_LANGUAGE_SHORT = prose("""
-    SEARCH IN PERIOD SPELLING: older texts are mainly in early-modern Swedish ('bref' not 'brev', 'konung'
-    not 'kung', 'Åbo' not 'Turku'), also in Latin, German and Russian. Finnish appears mainly in the later court records.
+    SEARCH IN THE SOURCE'S OWN LANGUAGE AND SPELLING, not in modern Finnish unless the source is Finnish: the language depends on
+    the period (Latin, German, Swedish, Russian, Finnish), and older spelling is unstandardised ('bref' not 'brev'). Catalogue
+    labels are always Finnish.
 """)
 
 SEARCH_SYNTAX = prose("""
-    KEYWORD SYNTAX: several words must all appear; "quoted words" must appear as that phrase; a trailing * is a prefix
-    ('lepros*', at least 3 letters before the *); | lists alternatives ('bref|breff', 'reval*|reual*'). AND, OR and NOT are not
-    operators. Words match exactly as written, with no stemming or accent folding: 'konung' does not find 'konungen' (use
-    'konung*') and 'Abo' does not find 'Åbo'.
+    KEYWORD SYNTAX: several words must all appear; "quoted words" must appear as that phrase; a trailing * matches any word
+    starting with those letters ('lepros*' finds leprosi, leprosorum; at least 3 letters before the *); | lists alternatives
+    ('bref|breff', 'reval*|reual*'). AND, OR and NOT are not operators. Words match as written, with no stemming: 'konung' does
+    not find 'konungen' (use 'konung*'). Spelling variants are separate words: list them, 'Åbo|Abo'.
 """)
 
 EMPTY_RESULTS = prose("""
@@ -76,7 +80,7 @@ ASTIA_RULE = "Give the user a hit's Astia link exactly as shown, never built or 
 
 PORTTI = prose("""
     ARKISTOJEN PORTTI (the Archives Gateway) is Kansallisarkisto's guide to using its collections, in Finnish and open without
-    login: https://portti.kansallisarkisto.fi/arkistojen-portti/arkistojen-portti
+    login: https://portti.kansallisarkisto.fi/arkistojen-portti
 
     It holds few records itself. Its collection guides (aineisto-oppaat) and glossary of archival terms explain what a record
     group is, how it is organised and how to read it critically, and how to find it in Astia. Use it for questions about the
@@ -97,7 +101,8 @@ PORTTI = prose("""
 #                  Any key can be added or removed. A web address goes last in its text, with no full stop after it.
 # Facts that change when the data does (how many documents, the dated range, how they are spread over time, what is missing, the
 # values in a field) are not written here or in any tool description: describe_collections reads them from the index each time.
-
+# The domain experts' wording below was pasted from their worksheet as they wrote it; their 'Document count' is not used for
+# that reason.
 
 ALWAYS_SHOWN = ("description", "time_period")  # the keys that form a collection's line in the server instructions
 
@@ -114,14 +119,14 @@ COLLECTIONS = {
         """),
         "further_reading": prose("""
             Arkistojen Portti guide 'Keskiajan asiakirjat':
-            https://portti.kansallisarkisto.fi/arkistojen-portti/keskiajan-asiakirjat
+            https://portti.kansallisarkisto.fi/fi/aineisto-oppaat/keskiajan-asiakirjat
         """),
     },
     "voudintilit": {
         "title": "Voudintilit",
         "tools": ["voudintilit_search", "voudintilit_get_page"],
         "description": "Swedish crown's bailiff accounts",
-        "time_period": "1539-1635",
+        "time_period": "1539–1635",
         "languages": "Swedish",
         "content_type": prose("""
             Tax rolls, land registers, receipts, copies of letters, lists of deserted farms and penalty lists
@@ -129,13 +134,13 @@ COLLECTIONS = {
         """),
         "geographic_coverage": "Häme, Satakunta",
         "research_capabilities": prose("""
-            The collection makes it possible to examine the era's social phenomena, settlement, economy,
+            The collection makes it possible to examine the era’s social phenomena, settlement, economy,
             commerce and social conditions, both in bailiwicks and in individual parishes and royal estates.
         """),
         "notes": "Transcribed from handwritten records, may contain OCR errors",
         "further_reading": prose("""
             Arkistojen Portti guide 'Voudintilit':
-            https://portti.kansallisarkisto.fi/arkistojen-portti/voudintilit
+            https://portti.kansallisarkisto.fi/fi/aineisto-oppaat/voudintilit
         """),
     },
     "tuomiokirjat": {
@@ -143,7 +148,7 @@ COLLECTIONS = {
         "tools": ["tuomiokirjat_search", "tuomiokirjat_get_page"],
         "description": "Finnish lower-court records (town and district courts)",
         "time_period": "17th-20th centuries (1600s-1900s)",
-        "languages": "Finnish appears from 19th century onwards, older records mainly Swedish",
+        "languages": "Finnish from 19th century onwards, older records mainly Swedish",
         "content_type": prose("""
             Criminal trials and proceedings, civil disputes and resolutions, legal decisions and sentences,
             social history through legal cases, economic disputes and contracts
@@ -160,7 +165,42 @@ COLLECTIONS = {
         "notes": "Transcribed from handwritten records, may contain OCR errors",
         "further_reading": prose("""
             Arkistojen Portti guide 'Tuomiokirjat':
-            https://portti.kansallisarkisto.fi/arkistojen-portti/tuomiokirjat
+            https://portti.kansallisarkisto.fi/fi/aineisto-oppaat/tuomiokirjat
+        """),
+    },
+    "perukirjat": {
+        "title": "Perukirjat",
+        "tools": ["perukirjat_search", "perukirjat_get_page"],
+        "description": "Estate inventories (perukirjat) filed with Finnish lower courts",
+        "time_period": "18th-20th centuries (1700s-1900s)",
+        "languages": "Swedish and Finnish",
+        "content_type": prose("""
+            Inventories of a deceased person's property, drawn up for the division of the estate and delivered to the court
+            (hence the series 'Saapuneet asiakirjat', incoming documents). Each volume is one municipality's or sessions
+            district's inventories, e.g. 'Kerimäen käräjäkunnan perukirjat' in the archive of Kiteen tuomiokunta.
+        """),
+        "notes": "Transcribed from handwritten records, may contain OCR errors",
+        "further_reading": prose("""
+            Arkistojen Portti guide 'Perukirjat':
+            https://portti.kansallisarkisto.fi/arkistojen-portti/perukirjat
+        """),
+    },
+    "ortodoksiset_kirkonkirjat": {
+        "title": "Ortodoksiset kirkonkirjat",
+        "tools": ["ortodoksiset_kirkonkirjat_search", "ortodoksiset_kirkonkirjat_get_page"],
+        "description": "Orthodox church records (parish registers) in Finland",
+        "time_period": "18th-20th centuries (1700s-1900s)",
+        "languages": "Russian or Swedish; Finnish is also used from the 1920s",
+        "content_type": prose("""
+            Records kept by Orthodox parishes and the Eastern Finland travelling-priest service, in the civil-registration archive
+            (väestörekisteriarkisto): communion and parish books (rippikirjat), registers of births, marriages and deaths
+            (metrikat), banns and marriage records, migration lists and certificates, main books (pääkirjat) and indexes,
+            military-service lists, and some estate inventories. The volume's kind is its unit name, e.g. 'Rippikirjat'.
+        """),
+        "notes": "Transcribed from handwritten records, may contain OCR errors",
+        "further_reading": prose("""
+            Arkistojen Portti guide 'Ortodoksiset kirkonarkistot':
+            https://portti.kansallisarkisto.fi/arkistojen-portti/ortodoksiset-kirkonarkistot
         """),
     },
 }
@@ -170,6 +210,7 @@ COLLECTIONS = {
 # 3. SERVER INSTRUCTIONS  (ALWAYS shown)
 # =====================================================================================================================
 
+# One line per collection, from the experts' description and period: a list, so built here, not in prose().
 _COLLECTION_LINES = "\n".join(f"- {c['title']} ({', '.join(c['tools'])}): " + ", ".join(c[key] for key in ALWAYS_SHOWN) for c in COLLECTIONS.values())
 
 SERVER_INSTRUCTIONS = "\n\n".join([
@@ -180,6 +221,11 @@ SERVER_INSTRUCTIONS = "\n\n".join([
         HOW TO SEARCH: each search tool describes its keyword syntax and what to try when a search looks empty, and its parameters
         describe its filters. For background on a collection (what it holds, how to read it, further reading) and for what the
         index holds now, call describe_collections.
+    """),
+    prose(f"""
+        READING RESULTS: {MACHINE_TEXT} Missing catalogue fields mean 'not recorded', not 'none'. Cite the document or page as each
+        hit leads, and give the user the link the hit carries. Reply in the user's language, but reproduce ids, place names and
+        labels verbatim: they are what the user cites and what you pass back as filters.
     """),
     ASTIA,
     PORTTI,
@@ -194,7 +240,7 @@ TOOLS = {
     "df_search": prose(f"""
         Search Diplomatarium Fennicum, the scholarly edition of medieval charters, letters and account entries concerning Finland.
 
-        {PERIOD_LANGUAGE_SHORT}
+        {PERIOD_LANGUAGE_SHORT} Languages here: {COLLECTIONS['df']['languages']}.
 
         {SEARCH_SYNTAX} The catalogue fields are searched too, so index-term words work (Finnish, e.g. 'Piispat' bishops, 'Kirjeet'
         letters).
@@ -219,18 +265,15 @@ TOOLS = {
         carries the printed-edition references and any images. Example: df_get_charter(df_number=1451).
     """),
     "voudintilit_search": prose(f"""
-        Search the bailiff accounts (voudintilit) of the Swedish crown held by Kansallisarkisto. Each hit is ONE PAGE of an account
+        Search the bailiff accounts (voudintilit) of the Swedish crown. Each hit is ONE PAGE of an account
         book (a volume holds one bailiwick's accounts for one year), and accounts continue across pages.
 
-        {PERIOD_LANGUAGE_SHORT}
+        {PERIOD_LANGUAGE_SHORT} Languages here: {COLLECTIONS['voudintilit']['languages']}.
 
         {SEARCH_SYNTAX}
 
         Narrow with the filters before paging. Cite a page as the hit leads (account book, years, page). {ASTIA_RULE} Pass a page id
         to voudintilit_get_page for the full text and the neighbouring pages.
-
-        Background on what these accounts are and how to read them critically: Arkistojen Portti guide 'Voudintilit'
-        https://portti.kansallisarkisto.fi/arkistojen-portti/voudintilit
 
         {EMPTY_RESULTS} {MACHINE_TEXT}
     """),
@@ -242,7 +285,7 @@ TOOLS = {
         Search tuomiokirjat, the Finnish lower-court records (town and district courts). Each hit is ONE PAGE of a court volume, and a
         case runs across pages.
 
-        {PERIOD_LANGUAGE_SHORT}
+        {PERIOD_LANGUAGE_SHORT} Languages here: {COLLECTIONS['tuomiokirjat']['languages']}.
 
         {SEARCH_SYNTAX}
 
@@ -255,6 +298,43 @@ TOOLS = {
     "tuomiokirjat_get_page": prose("""
         Fetch one court-record page by its page id (shown on every tuomiokirjat_search hit) and return its full text, with the ids of
         the previous and next pages in the same volume — a case runs across pages, so follow the neighbours to read it through.
+    """),
+    "perukirjat_search": prose(f"""
+        Search perukirjat, estate inventories filed with Finnish lower courts. Each hit is ONE PAGE of a volume, and an
+        inventory runs across pages.
+
+        {PERIOD_LANGUAGE_SHORT} Languages here: {COLLECTIONS['perukirjat']['languages']}.
+
+        {SEARCH_SYNTAX}
+
+        The text is handwriting-recognition output with many errors: try spelling variants and fuzzy=1. Narrow with the filters
+        before paging: collection is the court district's archive, municipality the place (the unit is named like 'Kerimäen
+        käräjäkunnan perukirjat'). Cite a page as the hit leads (unit, years, page) with the archive named beneath. {ASTIA_RULE}
+        Pass a hit's page id to perukirjat_get_page for the full page and its neighbours.
+
+        {EMPTY_RESULTS} {MACHINE_TEXT}
+    """),
+    "perukirjat_get_page": prose("""
+        Fetch one estate-inventory page by its page id (shown on every perukirjat_search hit) and return its full text, with the ids
+        of the previous and next pages in the same volume — an inventory runs across pages, so follow the neighbours to read it through.
+    """),
+    "ortodoksiset_kirkonkirjat_search": prose(f"""
+        Search ortodoksiset kirkonkirjat, Orthodox church records in Finland. Each hit is ONE PAGE of a register volume.
+
+        Languages: {COLLECTIONS['ortodoksiset_kirkonkirjat']['languages']}.
+
+        {SEARCH_SYNTAX}
+
+        The text is handwriting-recognition output with many errors: try spelling variants and fuzzy=1. Narrow with the filters
+        before paging: collection is the parish archive, record_type the kind of record (e.g. 'Rippikirja', 'Metrikka', 'Vihkimä').
+        Cite a page as the hit leads (record type, years, page) with the archive named beneath.
+        {ASTIA_RULE} Pass a hit's page id to ortodoksiset_kirkonkirjat_get_page for the full page and its neighbours.
+
+        {EMPTY_RESULTS} {MACHINE_TEXT}
+    """),
+    "ortodoksiset_kirkonkirjat_get_page": prose("""
+        Fetch one church-record page by its page id (shown on every ortodoksiset_kirkonkirjat_search hit) and return its full text, with
+        the ids of the previous and next pages in the same volume.
     """),
     "describe_collections": prose("""
         What each collection is, in the archive experts' words (period, languages, content, how to read it critically, further

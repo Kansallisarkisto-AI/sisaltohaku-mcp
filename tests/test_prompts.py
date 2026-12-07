@@ -149,8 +149,10 @@ def test_portal_links_are_clean_and_each_collection_points_to_its_guide(register
     for link in links:
         assert link[-1].isalnum(), f"{link!r} ends in punctuation the model may copy into the link"
     for corpus, info in prompts.COLLECTIONS.items():
-        reading = info.get("further_reading", "")
-        assert "Arkistojen Portti guide" in reading and "portti.kansallisarkisto.fi/" in reading, f"{corpus}: further_reading does not point to its portal guide"
+        reading = info.get("further_reading")
+        if reading is None:  # a guide is optional: do not invent a link for a collection that has none yet
+            continue
+        assert "Arkistojen Portti guide" in reading and "portti.kansallisarkisto.fi/fi/aineisto-oppaat/" in reading, f"{corpus}: further_reading does not point to its portal guide"
 
 
 @pytest.mark.external
@@ -163,10 +165,12 @@ def test_portal_links_still_resolve(registered):
         with urllib.request.urlopen(request, timeout=30) as response:
             assert response.status == 200, f"{link} answered {response.status}"
 
+
 def test_the_instructions_tell_the_model_never_to_build_an_astia_link(registered):
     """The one Astia rule worth guarding: a model that is shown a link must copy it, not build one."""
     _, instructions = registered
     assert "Never build, edit or guess" in instructions
+
 
 # --- the version stamp --------------------------------------------------------------------------
 
@@ -229,7 +233,7 @@ async def describe(monkeypatch, stub, edits=None, **args):
     monkeypatch.setattr(es, "_client", stub)
     monkeypatch.setattr(prompts, "COLLECTIONS", data)
     async with Client(mcp) as c:
-        return (await c.call_tool("describe_collections", args)).content[0].text.replace("–", "-")
+        return (await c.call_tool("describe_collections", args)).content[0].text.replace("–", "-")  # the code may print either dash
 
 
 @pytest.mark.asyncio
@@ -237,7 +241,8 @@ async def test_overview_lists_every_collection_with_live_figures_tools_and_descr
     text = await describe(monkeypatch, IndexStub())
     for corpus in corpora.CORPORA:
         info = prompts.COLLECTIONS[corpus]
-        assert f"collection '{corpus}'" in text and f"Description: {info['description']}, {info['time_period']}".replace("–", "-") in text
+        expected = f"Description: {info['description']}, {info['time_period']}".replace("–", "-")  # describe() prints hyphens for either dash
+        assert f"collection '{corpus}'" in text and expected in text
     assert "Tools: df_search, df_get_charter" in text
     assert "In the index now: 6,876 charters, dated 1229-1530." in text  # the later of the last start year and the last end year
     assert "Call describe_collections(collection=...)" in text and "Languages:" not in text  # the detail is for one collection
@@ -276,6 +281,7 @@ async def test_one_collection_shows_how_it_is_spread_what_is_missing_and_its_val
     plain = await describe(monkeypatch, IndexStub(), collection="df")  # nothing missing, nothing undated
     assert "no start year" not in plain and "No value recorded (charters): transcript 0 (0%)" in plain
 
+
 @pytest.mark.asyncio
 async def test_a_value_counts_as_missing_when_it_is_absent_or_an_empty_string(monkeypatch):
     """Found on the real index: the exists query treats "" as present, and 833 df charters have an empty language label."""
@@ -285,6 +291,7 @@ async def test_a_value_counts_as_missing_when_it_is_absent_or_an_empty_string(mo
         should = stub.last_aggs[f"missing_{label}"]["aggs"]["n"]["filter"]["bool"]["should"]
         assert {"bool": {"must_not": [{"exists": {"field": field}}]}} in should, f"{label}: absent values are not counted"
         assert {"term": {f"{field}.keyword": ""}} in should, f"{label}: empty strings are not counted"
+
 
 @pytest.mark.asyncio
 async def test_a_new_key_in_prompts_appears_without_any_code_change(monkeypatch):

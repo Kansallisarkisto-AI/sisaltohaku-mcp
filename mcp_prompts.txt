@@ -1,0 +1,219 @@
+ES_HOST: http://localhost:9200
+PROMPT VERSION 17e5feab0315   |   ~4,076 tokens ALWAYS shown   |   ~525 tokens ON REQUEST across 3 collections
+
+====================================================================================================
+ALWAYS SHOWN: the model reads this in every conversation
+====================================================================================================
+
+1. SERVER INSTRUCTIONS (2,625 characters). Some clients do not show these to the model.
+
+Full-text search over corpora of machine-transcribed archival text from Kansallisarkisto (the National Archives of Finland).
+
+The collections:
+
+- Diplomatarium Fennicum (df_search, df_get_charter): Medieval charters, letters and account entries concerning Finland, 859-1530
+- Voudintilit (voudintilit_search, voudintilit_get_page): Swedish crown's bailiff accounts, 1539-1635
+- Tuomiokirjat (tuomiokirjat_search, tuomiokirjat_get_page): Finnish lower-court records (town and district courts), 17th-20th centuries (1600s-1900s)
+
+THE TEXT IS MAINLY NOT IN MODERN FINNISH. Finland was part of the Swedish realm until 1809, so the older sources are mostly in early-modern Swedish, Russian, Latin and German. Finnish appears mainly in the later court records. Search in the source language and in period spelling: 'bref' not 'brev', 'konung' not 'kung', 'Åbo' not 'Turku'. Catalogue metadata (language labels, countries, index terms, archive and series names) is in Finnish.
+
+HOW TO SEARCH: each search tool describes its keyword syntax and what to try when a search looks empty, and its parameters describe its filters. For background on a collection (what it holds, how to read it, further reading) and for what the index holds now, call describe_collections.
+
+ASTIA is Kansallisarkisto's online service (astia.narc.fi) for searching the archive's records, viewing the digitised pages and ordering or requesting access to material. Users may mention it: 'in Astia' means the archive's own catalogue and image viewer, as opposed to this search. A page hit carries an 'Astia:' link that opens that page's original image, shaped like https://astia.narc.fi/uusiastia/viewer/?fileId=…&aineistoId=… Copy it exactly as shown. Never build, edit or guess one: fileId is Astia's own number, unrelated to the page number, and cannot be worked out from a page id or a volume. If a hit has no Astia line, say that no link is available.
+
+ARKISTOJEN PORTTI (the Archives Gateway) is Kansallisarkisto's guide to using its collections, in Finnish and open without login: https://portti.kansallisarkisto.fi/arkistojen-portti/arkistojen-portti
+
+It holds few records itself. Its collection guides (aineisto-oppaat) and glossary of archival terms explain what a record group is, how it is organised and how to read it critically, and how to find it in Astia. Use it for questions about the collections behind these results, never as a source of records. With a web tool, search it in Finnish; otherwise point the user to it and name the guide to look for. Give portal links only as written here or as your web tool returned them, never built by you.
+
+----------------------------------------------------------------------------------------------------
+2. TOOL describe_collections   (every client shows tool descriptions)
+
+What each collection is, in the archive experts' words (period, languages, content, how to read it critically, further reading), plus what the index holds now. No argument gives an overview of all. Use it when asked what is available, and before searching a collection you do not know.
+
+Parameters:
+  collection (one of df/voudintilit/tuomiokirjat, optional): One collection, for everything known about it. Leave out for an overview of all.
+
+----------------------------------------------------------------------------------------------------
+3. TOOL df_get_charter   (every client shows tool descriptions)
+
+Fetch one Diplomatarium Fennicum charter by its DF number — the citable identifier shown on every df_search hit — and return its full transcript with dating, place of issue, language and index term. Use it after df_search to read a hit in full instead of its snippet. The charter's own page at https://df.kansallisarkisto.fi/document/<number> carries the printed-edition references and any images. Example: df_get_charter(df_number=1451).
+
+Parameters:
+  df_number (integer, required): The DF number, e.g. 1451 for 'DF 1451'.
+
+----------------------------------------------------------------------------------------------------
+4. TOOL df_search   (every client shows tool descriptions)
+
+Search Diplomatarium Fennicum, the scholarly edition of medieval charters, letters and account entries concerning Finland.
+
+SEARCH IN PERIOD SPELLING: older texts are mainly in early-modern Swedish ('bref' not 'brev', 'konung' not 'kung', 'Åbo' not 'Turku'), also in Latin, German and Russian. Finnish appears mainly in the later court records.
+
+KEYWORD SYNTAX: several words must all appear; "quoted words" must appear as that phrase; a trailing * is a prefix ('lepros*', at least 3 letters before the *); | lists alternatives ('bref|breff', 'reval*|reual*'). AND, OR and NOT are not operators. Words match exactly as written, with no stemming or accent folding: 'konung' does not find 'konungen' (use 'konung*') and 'Abo' does not find 'Åbo'. The catalogue fields are searched too, so index-term words work (Finnish, e.g. 'Piispat' bishops, 'Kirjeet' letters).
+
+A PLACE IS TWO DIFFERENT QUESTIONS: the issuingplace filter finds charters ISSUED there and leaves out those with no recorded place; charters ABOUT a place name it in period spelling in the text, so search that as a keyword — Tallinn is 'reval*|reual*|revel*|reuel*|reffl*'.
+
+Some charters are catalogued but not transcribed: they are still returned (findable by place and index term, or with the language filter) and marked as untranscribed. Every hit has a DF number, the citable identifier: pass it to df_get_charter for the full transcript, and give the user the link shown. Coverage is uneven in time, so a thin result for a period may reflect the archive, not the query; describe_collections shows how the charters are spread.
+
+Spelling was never standardised, which is the usual reason a search looks empty: before concluding the archive has nothing, retry with fuzzy=1 on a base form or list the spelling variants with |. The text is machine-recognised, so check quotations against the archive rather than presenting them as exact.
+
+Example: df_search(keyword='konung', issuingplace='Åbo', year_min=1300, year_max=1400).
+
+Parameters:
+  keyword (string, required): What to search for, in period spelling. The syntax (several words, "phrases", prefix*, a|b) is in the tool description.
+  offset (integer): Pagination start (0, 20, 40, ...).
+  limit (integer): Max results (1-50).
+  language (string, optional): Exact language label, in unaccented Finnish ('venaja', not 'venäjä'); describe_collections lists the labels in the index. Compound labels such as 'latina, ruotsi' do not match 'latina'; charters with no recorded language are excluded when this is set.
+  issuingplace (string, optional): Place of ISSUE, a case-insensitive substring of its historical form (e.g. 'Åbo', 'Viborg'). Places outside the Swedish realm use their MODERN name ('Tallinn', 'Gdansk', 'Tartu'), not 'Reval', 'Danzig', 'Dorpat'. Charters with no recorded place are excluded when this is set.
+  country (string, optional): Country of issue as a Finnish label, case-insensitive substring: 'Suomi' (Finland), 'Ruotsi' (Sweden), 'Italia'.
+  year_min (integer, optional): Earliest year. Documents whose dating overlaps [year_min, year_max] are returned.
+  year_max (integer, optional): Latest year.
+  match_all (boolean): Require every word (default). False matches any word: wider, and the total then counts documents matching a single word.
+  fuzzy (integer): Edit distance per word, 0-2 (default 0). Not applied to prefixes or quoted phrases.
+  research_context (string, optional): Brief summary of the user's research goal. Used for logging only.
+
+----------------------------------------------------------------------------------------------------
+5. TOOL tuomiokirjat_get_page   (every client shows tool descriptions)
+
+Fetch one court-record page by its page id (shown on every tuomiokirjat_search hit) and return its full text, with the ids of the previous and next pages in the same volume — a case runs across pages, so follow the neighbours to read it through.
+
+Parameters:
+  page_id (string, required): The 'Page id:' line of a search hit, copied exactly. It is not the page number.
+
+----------------------------------------------------------------------------------------------------
+6. TOOL tuomiokirjat_search   (every client shows tool descriptions)
+
+Search tuomiokirjat, the Finnish lower-court records (town and district courts). Each hit is ONE PAGE of a court volume, and a case runs across pages.
+
+SEARCH IN PERIOD SPELLING: older texts are mainly in early-modern Swedish ('bref' not 'brev', 'konung' not 'kung', 'Åbo' not 'Turku'), also in Latin, German and Russian. Finnish appears mainly in the later court records.
+
+KEYWORD SYNTAX: several words must all appear; "quoted words" must appear as that phrase; a trailing * is a prefix ('lepros*', at least 3 letters before the *); | lists alternatives ('bref|breff', 'reval*|reual*'). AND, OR and NOT are not operators. Words match exactly as written, with no stemming or accent folding: 'konung' does not find 'konungen' (use 'konung*') and 'Abo' does not find 'Åbo'.
+
+The text is handwriting-recognition output with many errors: try spelling variants and fuzzy=1. Common words match thousands of pages, so narrow with the filters before paging. Cite a page as the hit leads (series, years, page) with the archive named beneath. Give the user a hit's Astia link exactly as shown, never built or edited; if a hit has none, say so. Pass a hit's page id to tuomiokirjat_get_page for the full page and its neighbours.
+
+Spelling was never standardised, which is the usual reason a search looks empty: before concluding the archive has nothing, retry with fuzzy=1 on a base form or list the spelling variants with |. The text is machine-recognised, so check quotations against the archive rather than presenting them as exact.
+
+Parameters:
+  keyword (string, required): What to search for, in period spelling. The syntax (several words, "phrases", prefix*, a|b) is in the tool description.
+  offset (integer): Pagination start (0, 20, 40, ...).
+  limit (integer): Max results (1-50).
+  collection (string, optional): The archive: a case-insensitive substring of a court's or district's name, e.g. 'Turun raastuvanoikeuden', 'Etelä-Pohjanmaan', 'Vaasan hovioikeuden'.
+  series (string, optional): The series: a case-insensitive substring. A town court's name for the 17th-18th centuries; the record type later — 'Varsinaisten asioiden pöytäkirjat' (cases), 'Ilmoitusasioiden pöytäkirjat' (registrations).
+  year_min (integer, optional): Earliest year. Documents whose dating overlaps [year_min, year_max] are returned.
+  year_max (integer, optional): Latest year.
+  match_all (boolean): Require every word (default). False matches any word: wider, and the total then counts documents matching a single word.
+  fuzzy (integer): Edit distance per word, 0-2 (default 0). Not applied to prefixes or quoted phrases.
+  research_context (string, optional): Brief summary of the user's research goal. Used for logging only.
+
+----------------------------------------------------------------------------------------------------
+7. TOOL voudintilit_get_page   (every client shows tool descriptions)
+
+Fetch one bailiff-account page by its page id (shown on every voudintilit_search hit) and return its full text, with the ids of the previous and next pages in the same volume — accounts continue across pages, so follow next_page_id to keep reading.
+
+Parameters:
+  page_id (string, required): The 'Page id:' line of a search hit, copied exactly. It is not the page number.
+
+----------------------------------------------------------------------------------------------------
+8. TOOL voudintilit_search   (every client shows tool descriptions)
+
+Search the bailiff accounts (voudintilit) of the Swedish crown held by Kansallisarkisto. Each hit is ONE PAGE of an account book (a volume holds one bailiwick's accounts for one year), and accounts continue across pages.
+
+SEARCH IN PERIOD SPELLING: older texts are mainly in early-modern Swedish ('bref' not 'brev', 'konung' not 'kung', 'Åbo' not 'Turku'), also in Latin, German and Russian. Finnish appears mainly in the later court records.
+
+KEYWORD SYNTAX: several words must all appear; "quoted words" must appear as that phrase; a trailing * is a prefix ('lepros*', at least 3 letters before the *); | lists alternatives ('bref|breff', 'reval*|reual*'). AND, OR and NOT are not operators. Words match exactly as written, with no stemming or accent folding: 'konung' does not find 'konungen' (use 'konung*') and 'Abo' does not find 'Åbo'.
+
+Narrow with the filters before paging. Cite a page as the hit leads (account book, years, page). Give the user a hit's Astia link exactly as shown, never built or edited; if a hit has none, say so. Pass a page id to voudintilit_get_page for the full text and the neighbouring pages.
+
+Background on what these accounts are and how to read them critically: Arkistojen Portti guide 'Voudintilit' https://portti.kansallisarkisto.fi/arkistojen-portti/voudintilit
+
+Spelling was never standardised, which is the usual reason a search looks empty: before concluding the archive has nothing, retry with fuzzy=1 on a base form or list the spelling variants with |. The text is machine-recognised, so check quotations against the archive rather than presenting them as exact.
+
+Parameters:
+  keyword (string, required): What to search for, in period spelling. The syntax (several words, "phrases", prefix*, a|b) is in the tool description.
+  offset (integer): Pagination start (0, 20, 40, ...).
+  limit (integer): Max results (1-50).
+  collection (string, optional): Substring of a collection's Finnish name, as written in the labels (genitive, e.g. 'Hämeen'); see describe_collections.
+  account_book (string, optional): Case-insensitive substring of the account book's Finnish title ('Sääksmäen', 'Hämeen linnan', 'Maakirja').
+  year_min (integer, optional): Earliest year. Documents whose dating overlaps [year_min, year_max] are returned.
+  year_max (integer, optional): Latest year.
+  match_all (boolean): Require every word (default). False matches any word: wider, and the total then counts documents matching a single word.
+  fuzzy (integer): Edit distance per word, 0-2 (default 0). Not applied to prefixes or quoted phrases.
+  research_context (string, optional): Brief summary of the user's research goal. Used for logging only.
+
+====================================================================================================
+ON REQUEST ONLY: shown when the assistant calls describe_collections
+====================================================================================================
+(Live figures are added from Elasticsearch each time: document count, dated range, spread over centuries, missing values, listed values. See --live.)
+
+[df] Diplomatarium Fennicum   (tools: df_search, df_get_charter)
+  Description   [ALWAYS shown, in this collection's line in the server instructions]:
+    Medieval charters, letters and account entries concerning Finland
+  Time period   [ALWAYS shown, in this collection's line in the server instructions]:
+    859-1530
+  Languages:
+    Latin, Swedish, German, Russian, Icelandic
+  Content type:
+    Administrative and legal records, ecclesiastical documents, diplomatic documents, gravestone inscriptions, church wall-painting texts, inscribed artifacts, and chronicle snippets
+  Further reading:
+    Arkistojen Portti guide 'Keskiajan asiakirjat': https://portti.kansallisarkisto.fi/arkistojen-portti/keskiajan-asiakirjat
+
+[voudintilit] Voudintilit   (tools: voudintilit_search, voudintilit_get_page)
+  Description   [ALWAYS shown, in this collection's line in the server instructions]:
+    Swedish crown's bailiff accounts
+  Time period   [ALWAYS shown, in this collection's line in the server instructions]:
+    1539-1635
+  Languages:
+    Swedish
+  Content type:
+    Tax rolls, land registers, receipts, copies of letters, lists of deserted farms and penalty lists concerning Finland.
+  Geographic coverage:
+    Häme, Satakunta
+  Research capabilities:
+    The collection makes it possible to examine the era's social phenomena, settlement, economy, commerce and social conditions, both in bailiwicks and in individual parishes and royal estates.
+  Notes:
+    Transcribed from handwritten records, may contain OCR errors
+  Further reading:
+    Arkistojen Portti guide 'Voudintilit': https://portti.kansallisarkisto.fi/arkistojen-portti/voudintilit
+
+[tuomiokirjat] Tuomiokirjat   (tools: tuomiokirjat_search, tuomiokirjat_get_page)
+  Description   [ALWAYS shown, in this collection's line in the server instructions]:
+    Finnish lower-court records (town and district courts)
+  Time period   [ALWAYS shown, in this collection's line in the server instructions]:
+    17th-20th centuries (1600s-1900s)
+  Languages:
+    Finnish appears from 19th century onwards, older records mainly Swedish
+  Content type:
+    Criminal trials and proceedings, civil disputes and resolutions, legal decisions and sentences, social history through legal cases, economic disputes and contracts
+  Geographic coverage:
+    All major Finnish court districts
+  Research capabilities:
+    Social and legal history of Finland, evolution of legal practices over centuries, regional variations in law and customs, language evolution (Finnish and Swedish)
+  Search tips:
+    Use fuzzy search for transcription errors, try both Finnish and Swedish terms for older documents, court records best for social history 1600s-1900s, location searches work well for regional studies
+  Notes:
+    Transcribed from handwritten records, may contain OCR errors
+  Further reading:
+    Arkistojen Portti guide 'Tuomiokirjat': https://portti.kansallisarkisto.fi/arkistojen-portti/tuomiokirjat
+
+====================================================================================================
+SIZES
+  what                                          characters   ~tokens   when
+  Server instructions                                2,625       656   always   <- Claude Code cuts everything after 2,048 characters (577 lost)
+  describe_collections: description                    285        71   always
+  describe_collections: parameters                     293        73   always
+  df_get_charter: description                          438       109   always
+  df_get_charter: parameters                           198        49   always
+  df_search: description                             1,992       498   always
+  df_search: parameters                              2,249       562   always
+  tuomiokirjat_get_page: description                   245        61   always
+  tuomiokirjat_get_page: parameters                    219        54   always
+  tuomiokirjat_search: description                   1,525       381   always
+  tuomiokirjat_search: parameters                    1,866       466   always
+  voudintilit_get_page: description                    248        62   always
+  voudintilit_get_page: parameters                     219        54   always
+  voudintilit_search: description                    1,608       402   always
+  voudintilit_search: parameters                     1,741       435   always
+  collection df: texts                                 472       118   on request (description and time period also always)
+  collection voudintilit: texts                        635       158   on request (description and time period also always)
+  collection tuomiokirjat: texts                       993       248   on request (description and time period also always)
+  TOTAL always shown (as the version stamp counts it)      16,304     4,076
+  (Rows are rough, counted without the JSON structure; the total is what the version stamp reports.)
