@@ -1,4 +1,4 @@
-# Sisältöhaku MCP server
+# Kansallisarkisto historical records – MCP server
 
 A [Model Context Protocol](https://modelcontextprotocol.io) server, built with [FastMCP](https://gofastmcp.com), that lets an LLM search machine-transcribed historical records held by the National Archives of Finland (Kansallisarkisto). The records live in Elasticsearch indices. The server turns them into a few search and read tools, and describes them to the model so that it searches them well.
 
@@ -11,10 +11,12 @@ The text is in the languages of its time (Latin, German, Swedish, Russian and, i
 | `df` | Diplomatarium Fennicum: medieval charters, letters and account entries concerning Finland | `df_search`, `df_get_charter` |
 | `voudintilit` | Bailiff accounts of the Swedish crown, 16th–17th century; one hit is one page | `voudintilit_search`, `voudintilit_get_page` |
 | `tuomiokirjat` | Finnish lower-court records, 17th–20th century; one hit is one page | `tuomiokirjat_search`, `tuomiokirjat_get_page` |
+| `perukirjat` | Estate inventories filed with Finnish lower courts, 18th–20th century; one hit is one page | `perukirjat_search`, `perukirjat_get_page` |
+| `ortodoksiset_kirkonkirjat` | Orthodox church records (parish registers) in Finland, 18th–20th century; one hit is one page | `ortodoksiset_kirkonkirjat_search`, `ortodoksiset_kirkonkirjat_get_page` |
 
 | Tool | Purpose |
 |---|---|
-| `*_search` | Full-text search of one collection, with filters (years, and for `df` place and language; for the page collections the collection, series or account book) |
+| `*_search` | Full-text search of one collection, with filters (years, and for `df` place and language; for the page collections the collection (archive) plus `series` for tuomiokirjat, `account_book` for voudintilit, `municipality` for perukirjat and `record_type` for ortodoksiset_kirkonkirjat) |
 | `df_get_charter` | One charter in full, by its DF number |
 | `*_get_page` | One page in full by its page id, with the ids of the pages either side of it |
 | `describe_collections` | What each collection is, plus live figures read from the index: document counts, the dated range, the spread over centuries, what is missing, the values of a field |
@@ -94,6 +96,8 @@ Each collection module declares the fields it relies on, and the integration tes
 | `df` | `transcript`, `indexterm` | `df`, `language`, `issuingplace`, `issuingplacecountry`, `transcript` | `dating_start_year`, `dating_end_year` |
 | `voudintilit` | `teksti` | `aineistokokonaisuus`, `arkistoyksikkö` | `alkuvuosi`, `loppuvuosi`, `ay_id` |
 | `tuomiokirjat` | `teksti` | `aineistokokonaisuus`, `pääsarja` | `alkuvuosi`, `loppuvuosi`, `ay_id` |
+| `perukirjat` | `teksti` | `aineistokokonaisuus`, `arkistoyksikkö` | `alkuvuosi`, `loppuvuosi`, `ay_id` |
+| `ortodoksiset_kirkonkirjat` | `teksti` | `aineistokokonaisuus`, `arkistoyksikkö` | `alkuvuosi`, `loppuvuosi`, `ay_id` |
 
 Conventions: a year of `0` or none means unknown, and a document with no end year counts as a single year, its start. The page collections use `ay_id` (the volume) and `file_id` (the page number within it) to find the neighbouring pages, and an optional `url` field is shown as the link to the page image.
 
