@@ -42,13 +42,13 @@ PERIOD_LANGUAGE = prose("""
     Finnish all occur, and Finnish becomes common only in the 19th and 20th centuries. Search in the language of the source, and
     in the spelling of its time, which was never standardised in the older material ('bref' not 'brev', 'Åbo' not 'Turku').
     Each collection's languages are given with it; describe_collections has them. Only the catalogue metadata (archive, series
-    and unit names, labels) is always in Finnish.
+    and unit names, labels) is in Finnish (except some labels in df).
 """)
 
 PERIOD_LANGUAGE_SHORT = prose("""
     SEARCH IN THE SOURCE'S OWN LANGUAGE AND SPELLING, not in modern Finnish unless the source is Finnish: the language depends on
     the period (Latin, German, Swedish, Russian, Finnish), and older spelling is unstandardised ('bref' not 'brev'). Catalogue
-    labels are always Finnish.
+    labels are in Finnish, except some labels in df.
 """)
 
 SEARCH_SYNTAX = prose("""
@@ -110,92 +110,140 @@ COLLECTIONS = {
     "df": {
         "title": "Diplomatarium Fennicum",
         "tools": ["df_search", "df_get_charter"],
-        "description": "Medieval charters, letters and account entries concerning Finland",
+        "description": "Medieval charters, letters and account entries concerning Finland, mainly in Latin and Swedish.",
         "time_period": "859-1530",
-        "languages": "Latin, Swedish, German, Russian, Icelandic",
+        "languages": prose("""
+            Sources in Latin, Swedish, German, Russian and Icelandic; the metadata language field refers 
+            to the original source. The searchable text varies by document: a regest in modern Swedish, 
+            the source text in its original language (Old Swedish, Latin, German or Icelandic), or a 
+            translation (e.g. Finnish). Swedish (modern and old) and Latin are most common
+        """),
         "content_type": prose("""
-            Administrative and legal records, ecclesiastical documents, diplomatic documents, gravestone
-            inscriptions, church wall-painting texts, inscribed artifacts, and chronicle snippets
+            Administrative and legal records, ecclesiastical documents, diplomatic documents, 
+            gravestone inscriptions, church wall-painting texts, inscribed artifacts, and chronicle snippets
+        """),
+        "geographic_coverage": "Finland and documents concerning Finland held elsewhere (Sweden, Baltic, etc.)",
+        "notes": prose("""
+            Searchable text is a regest or actual transcribed source. Regest is in modern Swedish and the source text in 
+            Old Swedish, German or Icelandic
+        """),
+        "search_tips": prose("""
+            Since the searchable text varies in language, try several languages (e.g. modern Swedish, Latin, Old Swedish, 
+            Finnish) and spelling variants. Rely on the metadata date rather than dates in the text
         """),
         "further_reading": prose("""
             Arkistojen Portti guide 'Keskiajan asiakirjat':
-            https://portti.kansallisarkisto.fi/fi/aineisto-oppaat/keskiajan-asiakirjat
+            https://portti.kansallisarkisto.fi/arkistojen-portti/keskiajan-asiakirjat
         """),
     },
     "voudintilit": {
         "title": "Voudintilit",
         "tools": ["voudintilit_search", "voudintilit_get_page"],
-        "description": "Swedish crown's bailiff accounts",
+        "description": "Swedish crown's bailiff accounts from Häme and Satakunta",
         "time_period": "1539–1635",
         "languages": "Swedish",
         "content_type": prose("""
-            Tax rolls, land registers, receipts, copies of letters, lists of deserted farms and penalty lists
-            concerning Finland.
+            Tax rolls, land registers, receipts, copies of letters, lists of deserted farms and 
+            penalty lists concerning Finland
         """),
         "geographic_coverage": "Häme, Satakunta",
         "research_capabilities": prose("""
-            The collection makes it possible to examine the era’s social phenomena, settlement, economy,
-            commerce and social conditions, both in bailiwicks and in individual parishes and royal estates.
+            Settlement, economy, trade and social conditions at bailiwick, parish and royal-estate level.
         """),
-        "notes": "Transcribed from handwritten records, may contain OCR errors",
+        "search_tips": prose("""
+            Records use 16th–17th-century Swedish with variable spelling; try variant forms or fuzzy search. 
+            Finnish farm, village and parish names appear in Swedish or Swedish-influenced forms that vary between 
+            years and scribes (e.g. Sääksmäki/Säxmäcki)
+        """),    
+        "notes": prose("""
+            Transcribed from handwritten records, may contain OCR errors, e.g. similar-looking letters and digits confused, 
+            abbreviations and units misread.
+        """),
         "further_reading": prose("""
             Arkistojen Portti guide 'Voudintilit':
-            https://portti.kansallisarkisto.fi/fi/aineisto-oppaat/voudintilit
+            https://portti.kansallisarkisto.fi/arkistojen-portti/voudintilit
         """),
     },
     "tuomiokirjat": {
         "title": "Tuomiokirjat",
         "tools": ["tuomiokirjat_search", "tuomiokirjat_get_page"],
-        "description": "Finnish lower-court records (town and district courts)",
-        "time_period": "17th-20th centuries (1600s-1900s)",
-        "languages": "Finnish from 19th century onwards, older records mainly Swedish",
-        "content_type": prose("""
-            Criminal trials and proceedings, civil disputes and resolutions, legal decisions and sentences,
-            social history through legal cases, economic disputes and contracts
+        "description": prose("""
+            Finnish court records, mainly lower courts (district and town courts), with some appellate and special-court. 
+            Also includes few other state authorities' records
         """),
-        "geographic_coverage": "All major Finnish court districts",
+        "time_period": "1610–1931",
+        "languages": "Mainly Swedish until the late 1800s; Finnish increasingly from then on, varying by region",
+        "content_type": prose("""
+            Records of district courts (kihlakunnanoikeus), town courts (raastuvanoikeus), kämnär courts (kämnerinoikeus), 
+            lagman's courts (laamanninoikeus), land division courts (maanjako-oikeus), some courts of appeal (hovioikeus), 
+            and a few other authorities. Criminal trials and proceedings, civil disputes and resolutions, legal decisions 
+            and sentences, economic disputes and contracts, correspondence on civil matters
+        """),
+        "geographic_coverage": "Court districts and other state authorities across Finland; coverage varies by district and period",
         "research_capabilities": prose("""
-            Social and legal history of Finland, evolution of legal practices over centuries, regional
-            variations in law and customs, language evolution (Finnish and Swedish)
+            Social and legal history of Finland, esp. social history through legal, cases evolution of legal practices 
+            over centuries, regional variations in law and customs, language evolution (Finnish and Swedish) 
         """),
         "search_tips": prose("""
-            Use fuzzy search for transcription errors, try both Finnish and Swedish terms for older documents,
-            court records best for social history 1600s-1900s, location searches work well for regional studies
+            Use fuzzy search for transcription errors, try both Finnish and Swedish terms for older documents, 
+            location searches work well for regional studies. No results does not mean no records exist; 
+            the material may not be included. Refer users to Astia for the full holdings
         """),
         "notes": "Transcribed from handwritten records, may contain OCR errors",
         "further_reading": prose("""
             Arkistojen Portti guide 'Tuomiokirjat':
-            https://portti.kansallisarkisto.fi/fi/aineisto-oppaat/tuomiokirjat
+            https://portti.kansallisarkisto.fi/arkistojen-portti/tuomiokirjat
         """),
     },
     "perukirjat": {
         "title": "Perukirjat",
         "tools": ["perukirjat_search", "perukirjat_get_page"],
         "description": "Estate inventories (perukirjat) filed with Finnish lower courts",
-        "time_period": "18th-20th centuries (1700s-1900s)",
-        "languages": "Swedish and Finnish",
+        "time_period": "1772-1925",
+        "languages": "Mainly Swedish until the late 1800s, then increasingly Finnish",
         "content_type": prose("""
-            Inventories of a deceased person's property, drawn up for the division of the estate and delivered to the court
-            (hence the series 'Saapuneet asiakirjat', incoming documents). Each volume is one municipality's or sessions
-            district's inventories, e.g. 'Kerimäen käräjäkunnan perukirjat' in the archive of Kiteen tuomiokunta.
+            Inventories of a deceased person's property, drawn up for the division of the estate and delivered to the court 
+            (hence the series 'Saapuneet asiakirjat', incoming documents)
         """),
-        "notes": "Transcribed from handwritten records, may contain OCR errors",
+        "geographic_coverage": "Court districts from eastern Finland (Pohjois-Savo, Pohjois-Karjala",
+        "research_capabilities": "Geneaology, family relations and inheritance, material culture, wealth differences",
+        "search_tips": prose("""
+            Each volume is one municipality's or court sessions district's inventories, e.g. 'Kerimäen käräjäkunnan perukirjat' 
+            in the archive of Kiteen tuomiokunta. Search by the deceased's name, also in its Swedish or normalised form 
+            (e.g. Erkki / Erik / Erich). Objects and currency units appear under their historical names. 
+            No results does not mean no records exist; the material may not be included. Refer users to Astia for the full 
+            holdings
+        """),
+        "notes": prose("""
+            Transcribed from handwritten records, may contain OCR errors. Tabular lists of items and values may be misrecognised, 
+            and rows may be mixed up, so an item may be paired with the wrong value.
+        """),
         "further_reading": prose("""
-            Arkistojen Portti guide 'Perukirjat':
+            Arkistojen Portti guide 'Perukirjat':s
             https://portti.kansallisarkisto.fi/arkistojen-portti/perukirjat
         """),
     },
     "ortodoksiset_kirkonkirjat": {
         "title": "Ortodoksiset kirkonkirjat",
         "tools": ["ortodoksiset_kirkonkirjat_search", "ortodoksiset_kirkonkirjat_get_page"],
-        "description": "Orthodox church records (parish registers) in Finland",
-        "time_period": "18th-20th centuries (1700s-1900s)",
-        "languages": "Russian or Swedish; Finnish is also used from the 1920s",
+        "description": "Orthodox church records (parish registers) in Finland in Russian, Swedish and Finnish",
+        "time_period": "1772 –1941",
+        "languages": "Russian transcribed in cyrillic alphabet, or Swedish; Finnish is also used from the 1920s",
         "content_type": prose("""
-            Records kept by Orthodox parishes and the Eastern Finland travelling-priest service, in the civil-registration archive
-            (väestörekisteriarkisto): communion and parish books (rippikirjat), registers of births, marriages and deaths
-            (metrikat), banns and marriage records, migration lists and certificates, main books (pääkirjat) and indexes,
-            military-service lists, and some estate inventories. The volume's kind is its unit name, e.g. 'Rippikirjat'.
+            Records kept by Orthodox parishes and the Eastern Finland travelling-priest service, in the civil-registration 
+            archive (väestörekisteriarkisto): communion and parish books (rippikirjat), registers of births, marriages and 
+            deaths (metrikat), banns and marriage records, migration lists and certificates, main books (pääkirjat) and 
+            indexes, military-service lists, and some estate inventories
+        """),
+        "geographic_coverage": prose("""
+            Orthodox parishes in Finland. Does not include parish registers from the territories ceded to the Soviet Union
+        """),
+        "research_capabilities": "Population history, genealogy, migration of the Orthodox population, and wartime evacuation",
+        "search_tips": prose("""
+            The record type is given in the volume's unit name, e.g. 'Rippikirjat'. Personal names vary between Russian, 
+            Swedish and Finnish forms (e.g. Иван / Iwan / Ivan / Johannes / Juho); try several forms and include patronymics. 
+            Search in both Cyrillic and Latin script. Dates may follow the Julian calendar (12–13 days behind the Gregorian). 
+            Some estate inventories are included; search the perukirjat collection as well
         """),
         "notes": "Transcribed from handwritten records, may contain OCR errors",
         "further_reading": prose("""
@@ -204,7 +252,6 @@ COLLECTIONS = {
         """),
     },
 }
-
 
 # =====================================================================================================================
 # 3. SERVER INSTRUCTIONS  (ALWAYS shown)

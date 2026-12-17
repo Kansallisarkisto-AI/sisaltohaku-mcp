@@ -18,16 +18,9 @@ This server connects assistants to historical collections of machine-transcribed
 - **Exploring**: asking what the collections contain, what locations and periods they cover, before you start exploring them further.
 - **Getting from an answer to the source**: the assistant links to the original page image in Astia, Kansallisarkisto's archive service, so you can check it yourself.
 
-## Questions you can try
-
-- *Find medieval documents that mention leprosy in Tallinn*
-- *Find court records from the 1700s about horse theft in Turku, and summarise what they say.*
-- *What does the bailiff-account collection contain, and which regions and years does it cover?*
-- *Provide the transcribed text and image of the document page that contains the information, and also of the page after it.*
-
 ## What is included
 
-Three collections avaiable at the [Sisältöhaku](https://sisaltohaku.demo.kansallisarkisto.fi/) service: medieval charters, the Swedish crown's bailiff accounts, and Finnish lower-court records. [Collections](collections.md) describes each of them.
+Five collections avaiable at the [Sisältöhaku](https://sisaltohaku.demo.kansallisarkisto.fi/) service: medieval charters, the Swedish crown's bailiff accounts, Finnish lower-court records, estate inventories and orthodox church books.
 
 ## Please note
  
