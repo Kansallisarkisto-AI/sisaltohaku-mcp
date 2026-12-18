@@ -1,6 +1,6 @@
-# Kansallisarkisto historical records – MCP server
+# Sisältöhaku – MCP server
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server, built with [FastMCP](https://gofastmcp.com), that lets an LLM search machine-transcribed historical records held by the National Archives of Finland (Kansallisarkisto). The records live in Elasticsearch indices. The server turns them into a few search and read tools, and describes them to the model so that it searches them well.
+A [Model Context Protocol](https://modelcontextprotocol.io) server, built with [FastMCP](https://gofastmcp.com), that lets an LLM search machine-transcribed historical records held by the National Archives of Finland (Kansallisarkisto). The records live in Elasticsearch indices, and are available also via the [Sisältöhaku](https://sisaltohaku.demo.kansallisarkisto.fi) search interface. The server turns the indices into search and read tools, and describes them to the LLM.
 
 The text is in the languages of its time (Latin, German, Swedish, Russian and, increasingly from the 19th century, Finnish), and it is machine-recognised (handwriting recognition), so it contains errors.
 
@@ -55,8 +55,8 @@ The server listens on `0.0.0.0:4200`:
 
 ## Docker
 
-    docker build -t ka-mcp-server .
-    docker run -p 4200:4200 --env-file .env ka-mcp-server
+    docker build -t sisaltohaku-mcp-server .
+    docker run -p 4200:4200 --env-file .env sisaltohaku-mcp-server
 
 A minimal `Dockerfile`:
 
@@ -68,7 +68,7 @@ A minimal `Dockerfile`:
     EXPOSE 4200
     CMD ["python", "main.py"]
 
-Inside a container, `localhost` is the container itself. A container reaches Elasticsearch running on the host at `http://host.docker.internal:9200` (on Linux Docker Engine add `--add-host=host.docker.internal:host-gateway`), and an Elasticsearch service in the same Docker network at its service name, for example `http://elasticsearch:9200`. See `.env.example`; do not put quotes around values in a file that `docker run --env-file` reads.
+Inside a container, `localhost` is the container itself. A container reaches Elasticsearch running on the host at `http://host.docker.internal:9200` (on Linux Docker Engine add `--add-host=host.docker.internal:host-gateway`), and an Elasticsearch service in the same Docker network at its service name, for example `http://elasticsearch:9200`. Do not put quotes around values in a file that `docker run --env-file` reads.
 
 ## Connecting a client
 
@@ -81,7 +81,7 @@ After changing the server, restart it and start a new chat: clients cache the to
 
 ## Behind a load balancer or proxy
 
-A load balancer forwards a path as it is; it does not strip a prefix. So the server has to listen at the path the balancer routes. Set `MCP_PATH` to match, for example `MCP_PATH=/mcp-test/`. `/health` and `/ready` stay at the root whatever the path is, so point health checks at `/health`. Two copies of the server can run side by side on different ports and paths, for example to test a new version before replacing the old one.
+A load balancer forwards a path as it is; it does not strip a prefix. So the server has to listen at the path the balancer routes. Set `MCP_PATH` to match, for example `MCP_PATH=/mcp/`. `/health` and `/ready` stay at the root whatever the path is, so point health checks at `/health`. Two copies of the server can run side by side on different ports and paths, for example to test a new version before replacing the old one.
 
 ## Security
 

@@ -1,0 +1,27 @@
+name: mcp
+services:
+  mcp:
+    build: .
+    container_name: sisaltohaku-mcp
+    restart: always
+    ports:
+      - "4200:4201"
+    env_file:
+      - ./.env.compose
+    environment:
+      MCP_PATH: /mcp/
+    networks:
+      - elastic
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: eu-north-1
+        awslogs-group: /sisaltohaku/mcp
+        awslogs-stream: mcp-server
+        mode: non-blocking
+        max-buffer-size: 4m
+
+networks:
+  elastic:
+    external: true
+    name: elastic-docker_elastic
